@@ -2566,7 +2566,7 @@ class XianyuLive:
             return False
 
     async def fetch_item_detail_from_api(self, item_id: str) -> str:
-        """获取商品详情（使用浏览器获取，支持24小时缓存）
+        """获取商品详情（兼容旧方法名，实际使用本地浏览器，支持24小时缓存）
 
         Args:
             item_id: 商品ID
@@ -2616,6 +2616,83 @@ class XianyuLive:
         except Exception as e:
             logger.error(f"获取商品详情异常: {item_id}, 错误: {self._safe_str(e)}")
             return ""
+
+    async def _extract_item_detail_from_page(self, page, item_id: str, item_url: str) -> str:
+        """从商品详情页提取结构化商品详情。
+
+        优先读取商品描述正文，失败时用标题和meta描述兜底。返回JSON字符串，
+        调用方已有逻辑会在需要展示变量时优先解析其中的detail字段。
+        """
+        detail_selectors = [
+            '.desc--GaIUKUQY',
+            '[class*="desc--"]',
+            '[class*="Desc--"]',
+            '[class*="description"]',
+            '[class*="Description"]',
+            '[data-spm*="desc"]',
+        ]
+        title_selectors = [
+            'h1',
+            '[class*="title--"]',
+            '[class*="Title--"]',
+            '[class*="item-title"]',
+        ]
+        price_selectors = [
+            '[class*="price--"]',
+            '[class*="Price--"]',
+            '[class*="price"]',
+        ]
+
+        async def first_text(selectors):
+            for selector in selectors:
+                try:
+                    element = await page.query_selector(selector)
+                    if element:
+                        text = (await element.inner_text()).strip()
+                        if text:
+                            return text
+                except Exception as e:
+                    logger.debug(f"提取商品详情选择器失败: {selector}, 错误: {self._safe_str(e)}")
+            return ""
+
+        async def meta_content(selector):
+            try:
+                return (await page.locator(selector).first().get_attribute('content')) or ""
+            except Exception:
+                return ""
+
+        detail_text = await first_text(detail_selectors)
+        title_text = await first_text(title_selectors)
+        price_text = await first_text(price_selectors)
+        meta_description = (await meta_content('meta[name="description"]')).strip()
+        og_title = (await meta_content('meta[property="og:title"]')).strip()
+        page_title = ""
+
+        try:
+            page_title = (await page.title()).strip()
+        except Exception:
+            page_title = ""
+
+        if not detail_text:
+            detail_text = meta_description
+        if not title_text:
+            title_text = og_title or page_title
+
+        if not detail_text and not title_text:
+            logger.warning(f"未能从页面提取商品详情: {item_id}")
+            return ""
+
+        item_detail = {
+            'source': 'browser',
+            'item_id': item_id,
+            'url': item_url,
+            'title': title_text,
+            'price': price_text,
+            'detail': detail_text,
+            'meta_description': meta_description,
+            'fetched_at': time.strftime('%Y-%m-%d %H:%M:%S')
+        }
+        return json.dumps(item_detail, ensure_ascii=False)
 
     async def _add_to_item_cache(self, item_id: str, detail: str):
         """添加商品详情到缓存，实现LRU策略和大小限制
@@ -2770,23 +2847,18 @@ class XianyuLive:
             # 等待页面完全加载
             await asyncio.sleep(3)
 
-            # 获取商品详情内容
-            detail_text = ""
             try:
-                # 等待目标元素出现
-                await page.wait_for_selector('.desc--GaIUKUQY', timeout=10000)
+                await page.wait_for_load_state('networkidle', timeout=10000)
+            except Exception:
+                pass
 
-                # 获取商品详情文本
-                detail_element = await page.query_selector('.desc--GaIUKUQY')
-                if detail_element:
-                    detail_text = await detail_element.inner_text()
+            try:
+                detail_text = await self._extract_item_detail_from_page(page, item_id, item_url)
+                if detail_text:
                     logger.info(f"成功获取商品详情: {item_id}, 长度: {len(detail_text)}")
-                    return detail_text.strip()
-                else:
-                    logger.warning(f"未找到商品详情元素: {item_id}")
-
+                    return detail_text
             except Exception as e:
-                logger.warning(f"获取商品详情元素失败: {item_id}, 错误: {self._safe_str(e)}")
+                logger.warning(f"提取商品详情失败: {item_id}, 错误: {self._safe_str(e)}")
 
             return ""
 

@@ -25,6 +25,12 @@ from ai_reply_engine import ai_reply_engine
 from utils.qr_login import qr_login_manager
 from utils.xianyu_utils import trans_cookies
 from utils.image_utils import image_manager
+from security_config import (
+    SecurityConfigError,
+    allow_remote_version_check,
+    get_initial_admin_password,
+    get_send_message_secret,
+)
 
 from loguru import logger
 
@@ -41,7 +47,6 @@ KEYWORDS_FILE = Path(__file__).parent / "回复关键字.txt"
 
 # 简单的用户认证配置
 ADMIN_USERNAME = "admin"
-DEFAULT_ADMIN_PASSWORD = "admin123"  # 系统初始化时的默认密码
 SESSION_TOKENS = {}  # 存储会话token: {token: {'user_id': int, 'username': str, 'timestamp': float}}
 TOKEN_EXPIRE_TIME = 24 * 60 * 60  # token过期时间：24小时
 
@@ -409,6 +414,12 @@ import httpx
 @app.get('/api/version/check')
 async def check_version():
     """检查最新版本（代理外部接口）"""
+    if not allow_remote_version_check():
+        return {
+            "disabled": True,
+            "message": "远程版本检查默认关闭。设置 ALLOW_REMOTE_VERSION_CHECK=true 后可启用。"
+        }
+
     try:
         async with httpx.AsyncClient(timeout=20.0) as client:
             response = await client.get('https://xianyu.zhinianblog.cn/index.php?action=getVersion')
@@ -428,6 +439,12 @@ async def check_version():
 @app.get('/api/version/changelog')
 async def get_changelog():
     """获取更新日志（代理外部接口）"""
+    if not allow_remote_version_check():
+        return {
+            "disabled": True,
+            "message": "远程版本检查默认关闭。设置 ALLOW_REMOTE_VERSION_CHECK=true 后可启用。"
+        }
+
     try:
         async with httpx.AsyncClient(timeout=20.0) as client:
             response = await client.get('https://xianyu.zhinianblog.cn/index.php?action=getUpdateInfo')
@@ -728,9 +745,14 @@ async def check_default_password(current_user: Dict[str, Any] = Depends(get_curr
             logger.info(f"非admin用户，跳过检查")
             return {"using_default": False}
 
-        # 检查是否使用默认密码
-        using_default = db_manager.verify_user_password('admin', DEFAULT_ADMIN_PASSWORD)
-        logger.info(f"默认密码检查结果: {using_default}, DEFAULT_ADMIN_PASSWORD={DEFAULT_ADMIN_PASSWORD}")
+        # 检查是否使用部署时配置的初始密码
+        try:
+            initial_admin_password = get_initial_admin_password()
+        except SecurityConfigError:
+            return {"using_default": False}
+
+        using_default = db_manager.verify_user_password('admin', initial_admin_password)
+        logger.info(f"默认密码检查结果: {using_default}")
         
         return {"using_default": using_default}
 
@@ -1115,10 +1137,6 @@ async def register(request: RegisterRequest):
 
 # ------------------------- 发送消息接口 -------------------------
 
-# 固定的API秘钥（生产环境中应该从配置文件或环境变量读取）
-# 注意：现在从系统设置中读取QQ回复消息秘钥
-API_SECRET_KEY = "xianyu_api_secret_2024"  # 保留作为后备
-
 class SendMessageRequest(BaseModel):
     api_key: str
     cookie_id: str
@@ -1139,15 +1157,17 @@ def verify_api_key(api_key: str) -> bool:
         from db_manager import db_manager
         qq_secret_key = db_manager.get_system_setting('qq_reply_secret_key')
 
-        # 如果系统设置中没有配置，使用默认值
-        if not qq_secret_key:
-            qq_secret_key = API_SECRET_KEY
+        if qq_secret_key:
+            return api_key == qq_secret_key
 
-        return api_key == qq_secret_key
+        configured_secret = get_send_message_secret()
+        if not configured_secret:
+            logger.warning("发送消息API秘钥未配置")
+            return False
+        return api_key == configured_secret
     except Exception as e:
         logger.error(f"验证API秘钥时发生异常: {e}")
-        # 异常情况下使用默认秘钥验证
-        return api_key == API_SECRET_KEY
+        return False
 
 
 @app.post('/send-message', response_model=SendMessageResponse)
@@ -1176,17 +1196,9 @@ async def send_message_api(request: SendMessageRequest):
                 message="API秘钥不能为空"
             )
 
-        # 特殊测试秘钥处理
-        if cleaned_api_key == "zhinina_test_key":
-            logger.info("使用测试秘钥，直接返回成功")
-            return SendMessageResponse(
-                success=True,
-                message="接口验证成功"
-            )
-
         # 验证API秘钥
         if not verify_api_key(cleaned_api_key):
-            logger.warning(f"API秘钥验证失败: {cleaned_api_key}")
+            logger.warning("API秘钥验证失败")
             return SendMessageResponse(
                 success=False,
                 message="API秘钥验证失败"
@@ -4404,26 +4416,16 @@ def delete_delivery_rule(rule_id: int, current_user: Dict[str, Any] = Depends(ge
 
 @app.get("/backup/export")
 def export_backup(
-    token: str = None,
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)
 ):
-    """导出用户备份
-    
-    支持两种认证方式：
-    1. Authorization Header (Bearer token)
-    2. URL 参数 (?token=xxx)
-    """
+    """导出用户备份（仅支持 Authorization Header）"""
     try:
-        # 验证用户权限（支持 URL 参数和 Header 两种方式）
+        # 验证用户权限
         current_user = None
         
-        # 优先使用 Header 中的 token
-        if credentials and credentials.credentials:
-            token_to_verify = credentials.credentials
-        elif token:
-            token_to_verify = token
-        else:
+        if not credentials or not credentials.credentials:
             raise HTTPException(status_code=401, detail="未授权访问")
+        token_to_verify = credentials.credentials
         
         # 验证 token
         if token_to_verify not in SESSION_TOKENS:
@@ -5783,30 +5785,20 @@ def get_item_reply(cookie_id: str, item_id: str, current_user: Dict[str, Any] = 
 
 @app.get('/admin/backup/download')
 def download_database_backup(
-    token: str = None,
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)
 ):
-    """下载数据库备份文件（管理员专用）
-    
-    支持两种认证方式：
-    1. Authorization Header (Bearer token)
-    2. URL 参数 (?token=xxx)
-    """
+    """下载数据库备份文件（管理员专用，仅支持 Authorization Header）"""
     import os
     from fastapi.responses import FileResponse
     from datetime import datetime
 
     try:
-        # 验证管理员权限（支持 URL 参数和 Header 两种方式）
+        # 验证管理员权限
         admin_user = None
         
-        # 优先使用 Header 中的 token
-        if credentials and credentials.credentials:
-            token_to_verify = credentials.credentials
-        elif token:
-            token_to_verify = token
-        else:
+        if not credentials or not credentials.credentials:
             raise HTTPException(status_code=401, detail="未授权访问")
+        token_to_verify = credentials.credentials
         
         # 验证 token
         if token_to_verify not in SESSION_TOKENS:

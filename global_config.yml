@@ -21,10 +21,10 @@ AUTO_REPLY:
 ITEM_DETAIL:
   auto_fetch:
     enabled: true  # 是否启用自动获取商品详情
-    api_url: https://selfapi.zhinianboke.com/api/getItemDetail  # 外部API地址
+    source: browser  # 使用本地浏览器获取商品详情，不调用第三方商品详情API
     timeout: 30  # 请求超时时间（秒）
-    max_concurrent: 3  # 最大并发请求数
-    retry_delay: 0.5  # 请求间隔（秒）
+    max_concurrent: 2  # 最大并发请求数
+    retry_delay: 0.8  # 请求间隔（秒）
 COOKIES:
   last_update_time: ''
   value: ''

@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>宠物店微信小程序认证上线执行文档</title>
+  <style>
+    @page {
+      size: 210mm 760mm;
+      margin: 10mm;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #fff;
+      color: #1f2937;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif;
+      font-size: 10.7px;
+      line-height: 1.48;
+    }
+
+    h1 {
+      margin: 0 0 5px;
+      color: #111827;
+      font-size: 22px;
+      line-height: 1.3;
+    }
+
+    .subtitle {
+      margin: 0 0 12px;
+      color: #4b5563;
+      font-size: 12px;
+    }
+
+    h2 {
+      margin: 14px 0 8px;
+      padding-left: 8px;
+      border-left: 4px solid #2563eb;
+      color: #111827;
+      font-size: 15px;
+      line-height: 1.35;
+    }
+
+    h3 {
+      margin: 9px 0 5px;
+      color: #111827;
+      font-size: 12.2px;
+    }
+
+    p {
+      margin: 4px 0 6px;
+    }
+
+    a {
+      color: #1d4ed8;
+      text-decoration: none;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin: 7px 0 11px;
+    }
+
+    .flow-step {
+      min-height: 40px;
+      padding: 6px 7px;
+      border: 1px solid #cfd8e3;
+      border-radius: 5px;
+      background: #f8fafc;
+    }
+
+    .flow-step strong {
+      display: block;
+      color: #111827;
+      font-size: 10.7px;
+      margin-bottom: 2px;
+    }
+
+    .flow-step span {
+      display: block;
+      color: #4b5563;
+      font-size: 9.5px;
+      line-height: 1.42;
+    }
+
+    ol,
+    ul {
+      margin: 4px 0 7px 16px;
+      padding: 0;
+    }
+
+    li {
+      margin: 1.5px 0;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .box {
+      border: 1px solid #d8dee8;
+      border-radius: 5px;
+      background: #f8fafc;
+      padding: 7px 9px;
+    }
+
+    .box h3 {
+      margin-top: 0;
+    }
+
+    .warning {
+      border-color: #f59e0b;
+      background: #fffbeb;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      margin: 7px 0 10px;
+      font-size: 8.7px;
+    }
+
+    th,
+    td {
+      border: 1px solid #d1d5db;
+      padding: 3.5px 4.5px;
+      vertical-align: top;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    th {
+      background: #f3f4f6;
+      color: #111827;
+      font-weight: 700;
+    }
+
+    .links-table th:nth-child(1),
+    .links-table td:nth-child(1) {
+      width: 20%;
+    }
+
+    .links-table th:nth-child(2),
+    .links-table td:nth-child(2) {
+      width: 22%;
+    }
+
+    .links-table th:nth-child(3),
+    .links-table td:nth-child(3) {
+      width: 30%;
+    }
+
+    .links-table th:nth-child(4),
+    .links-table td:nth-child(4) {
+      width: 28%;
+    }
+
+    .footer {
+      margin-top: 10px;
+      padding-top: 7px;
+      border-top: 1px solid #e5e7eb;
+      color: #6b7280;
+      font-size: 9.5px;
+    }
+  </style>
+</head>
+<body>
+  <h1>宠物店微信小程序认证上线执行文档</h1>
+  <p class="subtitle">适用范围：普通宠物食品/用品销售 + 到店洗澡/美容预约。最终要求以微信公众平台后台实时提示为准。</p>
+
+  <h2>一、整体流程图</h2>
+  <div class="flow">
+    <div class="flow-step"><strong>1. 注册账号</strong><span>微信公众平台注册或登录小程序账号</span></div>
+    <div class="flow-step"><strong>2. 企业认证</strong><span>提交营业执照、管理员、公函等资料</span></div>
+    <div class="flow-step"><strong>3. 小程序备案</strong><span>填写主体、负责人、服务内容并核验</span></div>
+    <div class="flow-step"><strong>4. 设置服务类目</strong><span>选择宠物食品用品销售、宠物服务类目</span></div>
+    <div class="flow-step"><strong>5. 配置页面内容</strong><span>商品页、服务页、协议、售后说明</span></div>
+    <div class="flow-step"><strong>6. 提交代码审核</strong><span>确认类目和页面内容后提交审核</span></div>
+    <div class="flow-step"><strong>7. 发布上线</strong><span>审核通过后在后台手动发布正式版</span></div>
+  </div>
+
+  <h2>二、执行顺序和依赖关系</h2>
+  <ol>
+    <li>先注册微信小程序账号，否则企业认证、备案、类目设置、代码审核、发布都无法进行。</li>
+    <li>建议先完成企业主体认证，后续备案、支付、类目审核会更顺。</li>
+    <li>企业认证后做小程序备案，备案信息要和营业执照主体、小程序名称、简介、服务内容一致。</li>
+    <li>备案完成后设置服务类目，类目必须和页面实际功能一致。</li>
+    <li>类目和页面内容确认后再提交代码审核。</li>
+  </ol>
+
+  <h2>三、步骤网址清单</h2>
+  <table class="links-table">
+    <thead>
+      <tr>
+        <th>流程步骤</th>
+        <th>需要打开的网站</th>
+        <th>后台路径/操作位置</th>
+        <th>备注</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>准备企业资料</td><td><a href="https://mp.weixin.qq.com/">微信公众平台</a></td><td>注册/登录小程序账号前准备</td><td>准备营业执照、法人/管理员身份信息、公章、对公账户信息。</td></tr>
+      <tr><td>注册/登录微信小程序账号</td><td><a href="https://mp.weixin.qq.com/">微信公众平台</a></td><td>首页注册或登录小程序账号</td><td>账号、认证、备案、类目、提审、发布大多都在这里完成。</td></tr>
+      <tr><td>企业主体认证</td><td><a href="https://mp.weixin.qq.com/">微信公众平台</a></td><td>小程序后台 -> 设置 -> 基本设置/微信认证</td><td>入口以后台实际显示为准。</td></tr>
+      <tr><td>填写企业信息</td><td><a href="https://mp.weixin.qq.com/">微信公众平台</a></td><td>微信认证流程内填写企业主体信息</td><td>公司名称、统一社会信用代码等要与营业执照一致。</td></tr>
+      <tr><td>上传营业执照</td><td><a href="https://mp.weixin.qq.com/">微信公众平台</a></td><td>微信认证流程内上传</td><td>建议上传清晰彩色扫描件或照片。</td></tr>
+      <tr><td>下载认证公函模板</td><td><a href="https://mp.weixin.qq.com/">微信公众平台</a></td><td>微信认证流程内下载模板</td><td>通常在认证流程中下载，不建议自己随便写模板。</td></tr>
+      <tr><td>打印填写并加盖公司公章</td><td><a href="https://mp.weixin.qq.com/">微信公众平台</a></td><td>下载模板后线下打印盖章，再回后台上传</td><td>公章主体必须和营业执照主体一致。</td></tr>
+      <tr><td>上传公函并支付认证费用</td><td><a href="https://mp.weixin.qq.com/">微信公众平台</a></td><td>微信认证流程内上传并支付</td><td>支付金额、审核周期以后台提示为准。</td></tr>
+      <tr><td>等待第三方审核/电话核验</td><td><a href="https://mp.weixin.qq.com/">微信公众平台</a></td><td>通知中心/微信认证订单详情</td><td>保持联系人电话畅通。</td></tr>
+      <tr><td>小程序备案</td><td><a href="https://developers.weixin.qq.com/miniprogram/product/record_guidelines.html">备案操作指引</a></td><td>微信公众平台 -> 设置/小程序备案相关入口</td><td>备案通过后再发布更稳妥。</td></tr>
+      <tr><td>填写主体信息</td><td><a href="https://developers.weixin.qq.com/miniprogram/product/record_guidelines.html">备案操作指引</a></td><td>备案流程内填写</td><td>主体信息要与营业执照一致。</td></tr>
+      <tr><td>填写负责人信息</td><td><a href="https://developers.weixin.qq.com/miniprogram/product/record_guidelines.html">备案操作指引</a></td><td>备案流程内填写</td><td>负责人手机号、证件信息需真实有效。</td></tr>
+      <tr><td>填写小程序名称/简介/服务内容</td><td><a href="https://developers.weixin.qq.com/miniprogram/product/record_guidelines.html">备案操作指引</a></td><td>备案流程内填写</td><td>服务内容建议写清“宠物食品用品销售、宠物洗澡美容预约”。</td></tr>
+      <tr><td>短信或人脸核验</td><td><a href="https://developers.weixin.qq.com/miniprogram/product/record_guidelines.html">备案操作指引</a></td><td>备案流程内按提示完成</td><td>具体核验方式以后台提示为准。</td></tr>
+      <tr><td>设置服务类目</td><td><a href="https://developers.weixin.qq.com/miniprogram/product/material/">服务类目/资质要求</a></td><td>小程序后台 -> 设置 -> 基本设置 -> 服务类目</td><td>类目必须和实际页面内容一致。</td></tr>
+      <tr><td>选择销售相关类目</td><td><a href="https://developers.weixin.qq.com/miniprogram/product/material/">服务类目/资质要求</a></td><td>服务类目设置页</td><td>选择宠物用品/宠物食品销售相关类目。</td></tr>
+      <tr><td>选择服务预约相关类目</td><td><a href="https://developers.weixin.qq.com/miniprogram/product/material/">服务类目/资质要求</a></td><td>服务类目设置页</td><td>洗澡、美容建议走宠物服务相关类目。</td></tr>
+      <tr><td>按后台提示上传资质</td><td><a href="https://developers.weixin.qq.com/miniprogram/product/material/">服务类目/资质要求</a></td><td>服务类目设置页</td><td>若后台要求补充门店/经营资质，按提示上传。</td></tr>
+      <tr><td>配置小程序内容</td><td><a href="https://mp.weixin.qq.com/">微信公众平台</a></td><td>版本管理/小程序管理/开发管理相关入口</td><td>商品、服务、协议、客服等页面需可正常访问。</td></tr>
+      <tr><td>商品页</td><td><a href="https://mp.weixin.qq.com/">微信公众平台</a></td><td>提审前检查小程序页面</td><td>狗粮、猫粮、宠物用品；避免处方粮、兽药、医疗功效等字样。</td></tr>
+      <tr><td>服务页</td><td><a href="https://mp.weixin.qq.com/">微信公众平台</a></td><td>提审前检查小程序页面</td><td>洗澡、美容预约；避免诊疗、疫苗、驱虫等医疗服务描述。</td></tr>
+      <tr><td>隐私政策/用户协议/售后退款说明</td><td><a href="https://mp.weixin.qq.com/">微信公众平台</a></td><td>设置 -> 服务内容声明/用户隐私保护指引等入口</td><td>隐私保护指引需按实际调用的用户信息能力填写。</td></tr>
+      <tr><td>提交代码审核</td><td><a href="https://mp.weixin.qq.com/">微信公众平台</a></td><td>版本管理 -> 提交审核</td><td>代码一般先由微信开发者工具上传，再到公众平台提交审核。</td></tr>
+      <tr><td>微信审核通过</td><td><a href="https://mp.weixin.qq.com/">微信公众平台</a></td><td>版本管理/通知中心查看审核结果</td><td>如果驳回，按驳回原因修改页面、类目或资质。</td></tr>
+      <tr><td>发布上线</td><td><a href="https://mp.weixin.qq.com/">微信公众平台</a></td><td>版本管理 -> 发布</td><td>审核通过后手动发布正式版。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>四、需要提前准备的资料</h2>
+  <div class="two-col">
+    <div class="box">
+      <h3>企业认证资料</h3>
+      <ul>
+        <li>企业营业执照</li>
+        <li>公司公章</li>
+        <li>法人/管理员身份信息</li>
+        <li>对公账户信息</li>
+        <li>微信认证公函：在认证流程中下载模板，打印填写并加盖公司公章。</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>小程序备案资料</h3>
+      <ul>
+        <li>主体信息</li>
+        <li>小程序负责人信息</li>
+        <li>小程序名称、简介、服务内容</li>
+        <li>负责人手机号</li>
+        <li>可能需要短信核验或人脸核验</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>业务资料</h3>
+      <ul>
+        <li>门店名称、地址、电话</li>
+        <li>门店照片或经营证明</li>
+        <li>商品信息：狗粮、猫粮、宠物零食、宠物用品等</li>
+        <li>服务信息：洗澡、美容、护理预约等</li>
+        <li>隐私政策、用户协议、售后/退款说明</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>五、宠物店类目和内容注意事项</h2>
+  <div class="two-col">
+    <div class="box">
+      <h3>建议覆盖的业务范围</h3>
+      <ul>
+        <li>普通宠物食品销售：狗粮、猫粮、宠物零食等。</li>
+        <li>宠物用品销售：玩具、牵引绳、清洁用品、食盆等。</li>
+        <li>到店宠物服务预约：洗澡、美容、基础护理等。</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>营业执照经营范围建议</h3>
+      <ul>
+        <li>宠物食品销售</li>
+        <li>宠物用品销售</li>
+        <li>宠物服务</li>
+        <li>宠物美容服务</li>
+      </ul>
+    </div>
+  </div>
+  <div class="box warning">
+    <h3>页面内容需要避免</h3>
+    <p>当前小程序定位是普通宠物食品用品销售和洗澡美容预约，因此页面中建议避免出现：宠物医疗、疫苗、驱虫、诊疗、兽药、处方粮、活体宠物售卖、医疗功效承诺。</p>
+    <p>如果后续要增加这些功能，可能需要额外资质或调整服务类目。</p>
+  </div>
+
+  <h2>六、提交审核前检查清单</h2>
+  <ul>
+    <li>企业认证已完成。</li>
+    <li>小程序备案已通过。</li>
+    <li>服务类目已设置，并且和页面功能一致。</li>
+    <li>营业执照经营范围能覆盖当前业务。</li>
+    <li>商品页只展示普通宠物食品/用品。</li>
+    <li>服务页只展示洗澡、美容等非医疗服务。</li>
+    <li>隐私政策、用户协议、售后退款说明已配置。</li>
+    <li>小程序内没有测试数据、无效按钮、空白页面。</li>
+    <li>客服、电话、地址等信息准确。</li>
+    <li>小程序名称、简介、Logo 与实际业务一致。</li>
+  </ul>
+
+  <h2>七、官方参考地址</h2>
+  <ul>
+    <li>微信公众平台：<a href="https://mp.weixin.qq.com/">https://mp.weixin.qq.com/</a></li>
+    <li>小程序备案操作指引：<a href="https://developers.weixin.qq.com/miniprogram/product/record_guidelines.html">https://developers.weixin.qq.com/miniprogram/product/record_guidelines.html</a></li>
+    <li>小程序服务类目/资质要求：<a href="https://developers.weixin.qq.com/miniprogram/product/material/">https://developers.weixin.qq.com/miniprogram/product/material/</a></li>
+  </ul>
+
+  <p class="footer">生成用途：内部上线准备与材料核对。最终要求以微信公众平台后台实时提示为准。</p>
+</body>
+</html>
